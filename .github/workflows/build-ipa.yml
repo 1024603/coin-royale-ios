@@ -23,7 +23,7 @@ jobs:
 
       - name: Set up Capacitor iOS project
         run: |
-          npm ci
+          npm install
           npx cap add ios
           npx cap sync ios
 
