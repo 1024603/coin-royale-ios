@@ -1,0 +1,2904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Coin Royale: Bounce Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+<style>
+  /* Compact Pixel Retro B&W Theme with Colored Outlines */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border-radius: 0 !important;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #050505;
+    color: #f5f5f5;
+    font-family: "Press Start 2P", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+    overflow: hidden;
+    touch-action: manipulation;
+    image-rendering: pixelated;
+  }
+
+  #game-shell {
+    width: 100%;
+    max-width: 410px;
+    height: 100%;
+    max-height: 100dvh;
+    background: #090909;
+    color: #f5f5f5;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    border-left: 2px solid #ffffff;
+    border-right: 2px solid #ffffff;
+    box-shadow: 0 0 28px rgba(0, 0, 0, 0.95);
+    pointer-events: auto;
+    z-index: 1;
+  }
+
+  button,
+  [role="button"],
+  [data-action] {
+    pointer-events: auto !important;
+    touch-action: manipulation;
+    cursor: pointer;
+    font-family: inherit;
+    position: relative;
+    z-index: 30;
+  }
+
+  /* Compact Header HUD */
+  #top-hud {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    background: #0e0e0e;
+    border-bottom: 2px solid #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 35;
+  }
+
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .app-title {
+    font-size: 9px;
+    line-height: 1.2;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #f59e0b;
+    white-space: nowrap;
+  }
+
+  .stat-cluster {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px 5px;
+    font-size: 6.5px;
+    line-height: 1.1;
+    background: #141414;
+    color: #ffffff;
+    border: 1px solid #a3a3a3;
+    white-space: nowrap;
+  }
+
+  .stat-pill.cash {
+    color: #86efac;
+    border-color: #22c55e;
+  }
+
+  .stat-pill.gems {
+    color: #67e8f9;
+    border-color: #06b6d4;
+  }
+
+  .stat-pill.tier {
+    color: #fde047;
+    border-color: #eab308;
+  }
+
+  .small-btn {
+    background: #161616;
+    color: #ffffff;
+    border: 1px solid #d4d4d4;
+    padding: 2px 5px;
+    font-size: 6.5px;
+    line-height: 1.1;
+    box-shadow: 1px 1px 0 #000000;
+  }
+
+  .small-btn:active {
+    transform: translate(1px, 1px);
+  }
+
+  .small-btn.confirm {
+    background: #2a0a0a;
+    border-color: #ef4444;
+    color: #fca5a5;
+  }
+
+  /* Cash Goal Progress Bar */
+  .goal-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .goal-label {
+    font-size: 6.2px;
+    line-height: 1.2;
+    color: #e5e5e5;
+    white-space: nowrap;
+  }
+
+  .goal-bar-bg {
+    flex: 1;
+    height: 7px;
+    background: #171717;
+    border: 1px solid #ffffff;
+    overflow: hidden;
+  }
+
+  .goal-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #22c55e, #38bdf8, #f59e0b);
+    transition: width 0.1s linear;
+  }
+
+  /* Compact 3-Tab Navigation */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+
+  .nav-tab {
+    padding: 4px 4px;
+    border: 1px solid #525252;
+    background: #121212;
+    color: #b3b3b3;
+    font-size: 6.5px;
+    line-height: 1.2;
+    text-align: center;
+    box-shadow: 1px 1px 0 #000000;
+  }
+
+  .nav-tab.active {
+    background: #1a1a1a;
+    color: #ffffff;
+    border-color: #f59e0b;
+    box-shadow: inset 0 0 0 1px #f59e0b, 1px 1px 0 #000000;
+  }
+
+  /* Toast Banner */
+  #toast {
+    position: absolute;
+    top: 94px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-4px);
+    background: #0c0c0c;
+    color: #fde047;
+    border: 1px solid #f59e0b;
+    padding: 4px 8px;
+    font-size: 6.5px;
+    line-height: 1.3;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    z-index: 95;
+    white-space: nowrap;
+    max-width: 94%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 2px 2px 0 #000000;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Mode Views */
+  .mode-view {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 10;
+  }
+
+  .mode-view.active {
+    display: flex;
+  }
+
+  /* Bouncer Sub-Strip */
+  .bouncer-meta {
+    flex: 0 0 auto;
+    padding: 4px 7px;
+    background: #101010;
+    border-bottom: 1px solid #525252;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 6px;
+    line-height: 1.2;
+    color: #d4d4d4;
+    z-index: 20;
+  }
+
+  .frenzy-chip {
+    background: #151515;
+    color: #67e8f9;
+    border: 1px solid #06b6d4;
+    padding: 2px 5px;
+    font-size: 6.2px;
+    line-height: 1.1;
+    box-shadow: 1px 1px 0 #000000;
+    white-space: nowrap;
+  }
+
+  .frenzy-chip.active {
+    color: #fde047;
+    border-color: #eab308;
+  }
+
+  /* Arena Canvas Container */
+  #arena-wrap {
+    flex: 1 1 auto;
+    min-height: 210px;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background: #080808;
+    z-index: 10;
+  }
+
+  #arena-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    image-rendering: pixelated;
+  }
+
+  /* Compact Action Row (MERGE, ★ SP, DEF COIN) */
+  #action-bar {
+    flex: 0 0 auto;
+    padding: 5px 7px 3px;
+    background: #0e0e0e;
+    border-top: 2px solid #ffffff;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    z-index: 25;
+  }
+
+  .act-btn {
+    padding: 5px 4px;
+    font-size: 6.2px;
+    line-height: 1.25;
+    color: #ffffff;
+    background: #141414;
+    border: 1px solid #ffffff;
+    box-shadow: 1px 1px 0 #000000;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .act-btn:active {
+    transform: translate(1px, 1px);
+  }
+
+  .act-btn.merge {
+    border-color: #c084fc;
+    color: #f3e8ff;
+  }
+
+  .act-btn.special {
+    border-color: #facc15;
+    color: #fef08a;
+  }
+
+  .act-btn.defcoin {
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+
+  /* Compact Bottom Shop Bar */
+  #shop-bar {
+    flex: 0 0 auto;
+    padding: 3px 7px 6px;
+    background: #0e0e0e;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    z-index: 25;
+  }
+
+  .shop-btn {
+    padding: 5px 4px;
+    font-size: 6.2px;
+    line-height: 1.25;
+    color: #ffffff;
+    background: #141414;
+    border: 1px solid #d4d4d4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    box-shadow: 1px 1px 0 #000000;
+  }
+
+  .shop-btn:active {
+    transform: translate(1px, 1px);
+  }
+
+  .shop-btn.coin {
+    border-color: #f59e0b;
+    color: #fde68a;
+  }
+
+  .shop-btn.pad {
+    border-color: #38bdf8;
+    color: #bae6fd;
+  }
+
+  .shop-btn.bumper {
+    border-color: #f87171;
+    color: #fecaca;
+  }
+
+  .shop-sub {
+    font-size: 6.2px;
+    color: #86efac;
+  }
+
+  /* 80-Coin Discovered Grid View */
+  #coins-header {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    background: #101010;
+    border-bottom: 1px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 6.5px;
+    color: #fde047;
+  }
+
+  .unlock-toggle-btn {
+    background: #161616;
+    color: #86efac;
+    border: 1px solid #22c55e;
+    padding: 3px 6px;
+    font-size: 6.2px;
+    box-shadow: 1px 1px 0 #000000;
+    white-space: nowrap;
+  }
+
+  #coins-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    background: #080808;
+  }
+
+  #coins-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .coin-card {
+    background: #121212;
+    border: 1px solid #404040;
+    padding: 5px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-height: 82px;
+    text-align: center;
+  }
+
+  .coin-card.unlocked {
+    border-color: #f59e0b;
+    background: #161616;
+  }
+
+  .coin-card.locked {
+    opacity: 0.65;
+  }
+
+  .coin-tier-tag {
+    font-size: 6.2px;
+    color: #a3a3a3;
+  }
+
+  .coin-card.unlocked .coin-tier-tag {
+    color: #fde047;
+  }
+
+  .coin-label {
+    font-size: 5.8px;
+    line-height: 1.15;
+    color: #ffffff;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .coin-val {
+    font-size: 5.8px;
+    color: #86efac;
+  }
+
+  .coin-hint {
+    font-size: 5.5px;
+    color: #737373;
+  }
+
+  /* 24 Achievements List View */
+  #ach-header {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    background: #101010;
+    border-bottom: 1px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 6.5px;
+    color: #fde047;
+  }
+
+  #ach-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #080808;
+  }
+
+  .ach-card {
+    background: #121212;
+    border: 1px solid #525252;
+    padding: 5px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ach-card.done {
+    border-color: #22c55e;
+    background: #121814;
+  }
+
+  .ach-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 6.2px;
+    line-height: 1.2;
+  }
+
+  .ach-title {
+    color: #ffffff;
+  }
+
+  .ach-badge {
+    font-size: 5.8px;
+    padding: 1px 4px;
+    border: 1px solid #a3a3a3;
+    color: #e5e5e5;
+    white-space: nowrap;
+  }
+
+  .ach-card.done .ach-badge {
+    border-color: #22c55e;
+    color: #86efac;
+  }
+
+  .ach-desc {
+    font-size: 5.6px;
+    line-height: 1.3;
+    color: #b3b3b3;
+  }
+
+  .ach-prog-bg {
+    width: 100%;
+    height: 5px;
+    background: #1f1f1f;
+    border: 1px solid #737373;
+    overflow: hidden;
+  }
+
+  .ach-prog-fill {
+    height: 100%;
+    background: #38bdf8;
+  }
+
+  .ach-card.done .ach-prog-fill {
+    background: #22c55e;
+  }
+
+  /* Compact Modals (Special Coins & Default Discovered Coin Picker) */
+  .compact-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    flex-direction: column;
+    padding: 8px;
+    z-index: 80;
+  }
+
+  .compact-modal.open {
+    display: flex;
+  }
+
+  .modal-box {
+    flex: 1 1 auto;
+    min-height: 0;
+    background: #0d0d0d;
+    border: 2px solid #facc15;
+    box-shadow: 2px 2px 0 #000000;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-box.blue-border {
+    border-color: #38bdf8;
+  }
+
+  .modal-head {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    background: #141414;
+    border-bottom: 1px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 6.5px;
+    color: #fef08a;
+  }
+
+  .close-modal-btn {
+    background: #1b1b1b;
+    color: #ffffff;
+    border: 1px solid #f87171;
+    padding: 2px 6px;
+    font-size: 6.5px;
+  }
+
+  .modal-subnote {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    background: #101010;
+    border-bottom: 1px solid #333333;
+    font-size: 5.6px;
+    line-height: 1.3;
+    color: #cccccc;
+  }
+
+  #special-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+
+  .sp-card {
+    background: #121212;
+    border: 1px solid #525252;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3px;
+  }
+
+  .sp-card.owned {
+    background: #161612;
+  }
+
+  .sp-name {
+    font-size: 6px;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+
+  .sp-count {
+    font-size: 5.8px;
+    color: #86efac;
+  }
+
+  .sp-desc {
+    font-size: 5.4px;
+    line-height: 1.25;
+    color: #b3b3b3;
+  }
+
+  .sp-use-btn {
+    width: 100%;
+    padding: 3px 4px;
+    font-size: 5.8px;
+    background: #181818;
+    color: #fef08a;
+    border: 1px solid #facc15;
+  }
+
+  .sp-use-btn:disabled {
+    opacity: 0.4;
+    border-color: #525252;
+    color: #888888;
+    cursor: not-allowed;
+  }
+
+  #defcoin-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+
+  .def-card {
+    background: #121212;
+    border: 1px solid #525252;
+    padding: 4px 3px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    text-align: center;
+  }
+
+  .def-card.selected {
+    border-color: #38bdf8;
+    background: #121920;
+    box-shadow: inset 0 0 0 1px #38bdf8;
+  }
+
+  .def-tier {
+    font-size: 6px;
+    color: #fde047;
+  }
+
+  .def-name {
+    font-size: 5.5px;
+    line-height: 1.15;
+    color: #ffffff;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .def-pick-btn {
+    width: 100%;
+    padding: 3px 2px;
+    font-size: 5.5px;
+    background: #181818;
+    color: #ffffff;
+    border: 1px solid #f59e0b;
+  }
+
+  .def-card.selected .def-pick-btn {
+    border-color: #38bdf8;
+    color: #7dd3fc;
+  }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <!-- Top HUD -->
+  <header id="top-hud">
+    <div class="hud-row">
+      <div class="app-title">COIN ROYALE</div>
+      <div class="stat-cluster">
+        <span class="stat-pill cash" id="hud-cash">$1,800</span>
+        <span class="stat-pill gems" id="hud-gems">💎 2</span>
+        <span class="stat-pill tier" id="hud-highest">MAX T1</span>
+        <button type="button" class="small-btn" data-action="reset" id="btn-reset">↺ RST</button>
+        <button type="button" class="small-btn" data-action="sound" id="btn-sound">🔊</button>
+      </div>
+    </div>
+
+    <div class="goal-wrap">
+      <span class="goal-label" id="goal-label">GOAL: $0 / $3,200</span>
+      <div class="goal-bar-bg">
+        <div class="goal-bar-fill" id="goal-bar-fill"></div>
+      </div>
+    </div>
+
+    <div class="nav-tabs" role="tablist">
+      <button type="button" class="nav-tab active" data-action="tab-bouncer" id="tab-bouncer">BOUNCER</button>
+      <button type="button" class="nav-tab" data-action="tab-coins" id="tab-coins">COINS</button>
+      <button type="button" class="nav-tab" data-action="tab-ach" id="tab-ach">TROPHY</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <!-- BOUNCER VIEW -->
+  <section id="view-bouncer" class="mode-view active">
+    <div class="bouncer-meta">
+      <span id="hopper-tip">HOPPER: DRAG / TAP</span>
+      <span id="pads-status-text">PADS: 0/4</span>
+      <button type="button" class="frenzy-chip" data-action="frenzy" id="btn-frenzy">2X 15S</button>
+    </div>
+
+    <div id="arena-wrap">
+      <canvas id="arena-canvas"></canvas>
+    </div>
+
+    <div id="action-bar">
+      <button type="button" class="act-btn merge" data-action="merge-pair" id="btn-merge-pair">MERGE ($120)</button>
+      <button type="button" class="act-btn special" data-action="open-special" id="btn-open-special">★ SP (2)</button>
+      <button type="button" class="act-btn defcoin" data-action="open-defcoin" id="btn-open-defcoin">DEF: T1</button>
+    </div>
+
+    <div id="shop-bar">
+      <button type="button" class="shop-btn coin" data-action="buy-coin" id="btn-buy-coin">
+        <span id="label-buy-coin">+ T1 BRONZE</span>
+        <span class="shop-sub" id="cost-coin">$350</span>
+      </button>
+      <button type="button" class="shop-btn pad" data-action="buy-pad" id="btn-buy-pad">
+        <span>+ SIDE PAD</span>
+        <span class="shop-sub" id="cost-pad">$1,200</span>
+      </button>
+      <button type="button" class="shop-btn bumper" data-action="buy-bumper" id="btn-buy-bumper">
+        <span>+ 7-HIT BMP</span>
+        <span class="shop-sub" id="cost-bumper">$700</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 80-COIN DISCOVERED VIEW -->
+  <section id="view-coins" class="mode-view">
+    <div id="coins-header">
+      <span id="discovered-summary">FOUND: 1 / 80</span>
+      <button type="button" class="unlock-toggle-btn" data-action="toggle-unlock-all" id="btn-unlock-all">UNLOCK ALL</button>
+    </div>
+    <div id="coins-scroll">
+      <div id="coins-grid"></div>
+    </div>
+  </section>
+
+  <!-- 24 ACHIEVEMENTS VIEW -->
+  <section id="view-ach" class="mode-view">
+    <div id="ach-header">
+      <span id="ach-summary">TROPHY: 0 / 24</span>
+      <span>24 SPECIAL COINS</span>
+    </div>
+    <div id="ach-scroll">
+      <div id="ach-list"></div>
+    </div>
+  </section>
+
+  <!-- SPECIAL COINS SELECTOR MODAL -->
+  <div id="special-modal" class="compact-modal" role="dialog" aria-modal="true" aria-labelledby="special-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="special-modal-title">[★ SP] SPECIAL COINS</span>
+        <button type="button" class="close-modal-btn" data-action="close-special" id="btn-close-special">X</button>
+      </div>
+      <div class="modal-subnote">
+        EARN SPECIAL COINS FROM CASH GOALS OR TROPHIES. PICK ONE TO DROP FROM THE HOPPER.
+      </div>
+      <div id="special-list"></div>
+    </div>
+  </div>
+
+  <!-- DEFAULT DISCOVERED COIN PICKER MODAL -->
+  <div id="defcoin-modal" class="compact-modal" role="dialog" aria-modal="true" aria-labelledby="defcoin-modal-title">
+    <div class="modal-box blue-border">
+      <div class="modal-head">
+        <span id="defcoin-modal-title">[DEF COIN] DEFAULT DROP</span>
+        <button type="button" class="close-modal-btn" data-action="close-defcoin" id="btn-close-defcoin">X</button>
+      </div>
+      <div class="modal-subnote">
+        CHOOSE ANY DISCOVERED COIN TO DROP BY DEFAULT FROM THE HOPPER (COIN PRICE UNCHANGED).
+      </div>
+      <div id="defcoin-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // -------------------------------------------------------------------------
+  // Safe Storage & Web Audio Wrappers
+  // -------------------------------------------------------------------------
+  var STORAGE_KEY = "coin_royale_bounce_arena_compact_v1";
+  var audioCtx = null;
+
+  function readStorage() {
+    try {
+      if (!window.localStorage) return null;
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function writeStorage(obj) {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+    } catch (err) {}
+  }
+
+  function wipeStorage() {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch (err) {}
+  }
+
+  function ensureAudio() {
+    try {
+      if (state.muted) return null;
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return null;
+      if (!audioCtx) {
+        audioCtx = new Ctor();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function playSfx(kind) {
+    try {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (kind === "dispense") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.06);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.start(now);
+        osc.stop(now + 0.07);
+      } else if (kind === "bounce") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(460, now + 0.05);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      } else if (kind === "merge") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.05);
+        osc.frequency.setValueAtTime(783.99, now + 0.1);
+        osc.frequency.setValueAtTime(1046.5, now + 0.15);
+        gain.gain.setValueAtTime(0.065, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else if (kind === "gem") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.setValueAtTime(990, now + 0.07);
+        osc.frequency.setValueAtTime(1320, now + 0.14);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.23);
+      } else if (kind === "bumper") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(100, now + 0.075);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+    } catch (err) {}
+  }
+
+  // -------------------------------------------------------------------------
+  // 80-Tier Coin Progression Ladder ($11 -> $23 per tier)
+  // -------------------------------------------------------------------------
+  var BASE_COIN_PALETTE = [
+    { name: "Bronze", fill: "#d97706", rim: "#78350f", hi: "#fcd34d", glyph: "1" },
+    { name: "Silver", fill: "#cbd5e1", rim: "#475569", hi: "#f8fafc", glyph: "2" },
+    { name: "Gold", fill: "#eab308", rim: "#854d0e", hi: "#fef08a", glyph: "3" },
+    { name: "Platinum", fill: "#e2e8f0", rim: "#64748b", hi: "#ffffff", glyph: "4" },
+    { name: "Emerald", fill: "#10b981", rim: "#065f46", hi: "#a7f3d0", glyph: "5" },
+    { name: "Sapphire", fill: "#3b82f6", rim: "#1e3a8a", hi: "#bfdbfe", glyph: "6" },
+    { name: "Ruby", fill: "#ef4444", rim: "#7f1d1d", hi: "#fecaca", glyph: "7" },
+    { name: "Amethyst", fill: "#a855f7", rim: "#581c87", hi: "#e9d5ff", glyph: "8" },
+    { name: "Topaz", fill: "#f59e0b", rim: "#78350f", hi: "#fde68a", glyph: "9" },
+    { name: "Obsidian", fill: "#475569", rim: "#1e293b", hi: "#cbd5e1", glyph: "OB" },
+    { name: "Copper", fill: "#ea580c", rim: "#7c2d12", hi: "#fed7aa", glyph: "CP" },
+    { name: "Cobalt", fill: "#2563eb", rim: "#172554", hi: "#93c5fd", glyph: "CB" },
+    { name: "Jade", fill: "#059669", rim: "#064e3b", hi: "#6ee7b7", glyph: "JD" },
+    { name: "Opal", fill: "#67e8f9", rim: "#155e75", hi: "#cffafe", glyph: "OP" },
+    { name: "Garnet", fill: "#dc2626", rim: "#450a0a", hi: "#fca5a5", glyph: "GN" },
+    { name: "Quartz", fill: "#f472b6", rim: "#831843", hi: "#fbcfe8", glyph: "QZ" },
+    { name: "Titanium", fill: "#94a3b8", rim: "#1e293b", hi: "#e2e8f0", glyph: "TI" },
+    { name: "Mithril", fill: "#38bdf8", rim: "#0c4a6e", hi: "#bae6fd", glyph: "MI" },
+    { name: "Adamant", fill: "#34d399", rim: "#064e3b", hi: "#a7f3d0", glyph: "AD" },
+    { name: "Orichalcum", fill: "#fb923c", rim: "#7c2d12", hi: "#ffedd5", glyph: "OR" },
+    { name: "Sunfire", fill: "#facc15", rim: "#713f12", hi: "#fef9c3", glyph: "SF" },
+    { name: "Moonstone", fill: "#a5b4fc", rim: "#312e81", hi: "#e0e7ff", glyph: "MS" },
+    { name: "Starlight", fill: "#818cf8", rim: "#1e1b4b", hi: "#c7d2fe", glyph: "SL" },
+    { name: "Aether", fill: "#2dd4bf", rim: "#134e4a", hi: "#99f6e4", glyph: "AE" },
+    { name: "Chronos", fill: "#c084fc", rim: "#3b0764", hi: "#f3e8ff", glyph: "CH" },
+    { name: "Solstice", fill: "#fbbf24", rim: "#78350f", hi: "#fef3c7", glyph: "SO" },
+    { name: "Eclipse", fill: "#64748b", rim: "#1e293b", hi: "#e2e8f0", glyph: "EC" },
+    { name: "Vortex", fill: "#6366f1", rim: "#1e1b4b", hi: "#a5b4fc", glyph: "VX" },
+    { name: "Nebula", fill: "#d946ef", rim: "#4a044e", hi: "#f5d0fe", glyph: "NB" },
+    { name: "Celestia", fill: "#7dd3fc", rim: "#0c4a6e", hi: "#e0f2fe", glyph: "CE" },
+    { name: "Astral", fill: "#a78bfa", rim: "#2e1065", hi: "#ddd6fe", glyph: "AS" },
+    { name: "Prism", fill: "#f43f5e", rim: "#4c0519", hi: "#ffe4e6", glyph: "PR" },
+    { name: "Quantum", fill: "#22d3ee", rim: "#083344", hi: "#a5f3fc", glyph: "QT" },
+    { name: "Nova", fill: "#fb7185", rim: "#881337", hi: "#fecdd3", glyph: "NV" },
+    { name: "Titan", fill: "#d97706", rim: "#451a03", hi: "#fde68a", glyph: "TN" },
+    { name: "Valkyrie", fill: "#fde047", rim: "#713f12", hi: "#fefce8", glyph: "VK" },
+    { name: "Omega", fill: "#f87171", rim: "#450a0a", hi: "#fee2e2", glyph: "OM" },
+    { name: "Infinity", fill: "#60a5fa", rim: "#172554", hi: "#dbeafe", glyph: "IN" },
+    { name: "Sovereign", fill: "#eab308", rim: "#422006", hi: "#fef08a", glyph: "SV" },
+    { name: "Royale God", fill: "#fde047", rim: "#92400e", hi: "#ffffff", glyph: "RG" }
+  ];
+
+  var COIN_TIERS = [];
+  for (var buildT = 1; buildT <= 80; buildT++) {
+    var baseIdx = (buildT - 1) % BASE_COIN_PALETTE.length;
+    var cycle = Math.floor((buildT - 1) / BASE_COIN_PALETTE.length);
+    var src = BASE_COIN_PALETTE[baseIdx];
+    COIN_TIERS.push({
+      name: cycle === 0 ? src.name : (cycle === 1 ? ("Hyper " + src.name) : ("Apex " + src.name)),
+      fill: src.fill,
+      rim: src.rim,
+      hi: src.hi,
+      glyph: buildT <= 9 ? String(buildT) : (buildT <= 80 ? src.glyph : "AX")
+    });
+  }
+
+  function getTierDef(tier) {
+    var t = Math.max(1, Math.min(80, Math.floor(tier || 1)));
+    var item = COIN_TIERS[t - 1];
+    return {
+      tier: t,
+      name: item.name,
+      fill: item.fill,
+      rim: item.rim,
+      hi: item.hi,
+      glyph: item.glyph
+    };
+  }
+
+  // Tier 1 makes $11, Tier 2 makes $23 (23/11 per tier)
+  function getTierBounceBase(tier) {
+    var t = Math.max(1, Math.min(80, Math.floor(tier || 1)));
+    return Math.round(11 * Math.pow(23 / 11, t - 1));
+  }
+
+  // Paid merge cost per tier
+  function getMergeCost(tier) {
+    var t = Math.max(1, Math.min(79, Math.floor(tier || 1)));
+    return Math.round(120 * Math.pow(1.65, t - 1));
+  }
+
+  // -------------------------------------------------------------------------
+  // 24 Special Power-up Coins & 24 Achievements
+  // -------------------------------------------------------------------------
+  var SPECIAL_COINS = [
+    { id: "midas", name: "MIDAS", color: "#facc15", desc: "+$250 INSTANT CASH" },
+    { id: "magnet", name: "MAGNET", color: "#38bdf8", desc: "PULLS COINS + $120" },
+    { id: "nova", name: "NOVA", color: "#f87171", desc: "BLASTS UP + $180" },
+    { id: "gemstone", name: "GEMSTONE", color: "#67e8f9", desc: "+1 GEM + $100" },
+    { id: "phantom", name: "PHANTOM", color: "#c084fc", desc: "SPEED BOOST + $150" },
+    { id: "chronos", name: "CHRONOS", color: "#a78bfa", desc: "+6S 2X FRENZY" },
+    { id: "double", name: "DOUBLE", color: "#4ade80", desc: "EXTRA DEFAULT COIN" },
+    { id: "storm", name: "STORM", color: "#60a5fa", desc: "$45 PER ARENA COIN" },
+    { id: "titan", name: "TITAN", color: "#fb923c", desc: "+$220 HEAVY DROP" },
+    { id: "lucky", name: "LUCKY", color: "#fde047", desc: "+$300 JACKPOT LUCK" },
+    { id: "repair", name: "REPAIR", color: "#34d399", desc: "RESTORES BUMPERS" },
+    { id: "zerog", name: "ZERO-G", color: "#7dd3fc", desc: "LOW GRAVITY LIFT" },
+    { id: "frenzy_burst", name: "FRENZY+", color: "#f59e0b", desc: "+8S 2X FRENZY" },
+    { id: "golden_rain", name: "GOLD RAIN", color: "#eab308", desc: "+$400 CASH SHOWER" },
+    { id: "splitter", name: "SPLITTER", color: "#2dd4bf", desc: "SPAWNS 2 DEF COINS" },
+    { id: "gravity_well", name: "GRAV WELL", color: "#818cf8", desc: "CENTERS COINS + $160" },
+    { id: "overcharge", name: "OVERCHARGE", color: "#f472b6", desc: "+$260 SURGE" },
+    { id: "shield", name: "SHIELD", color: "#22d3ee", desc: "+1 GEM & +2 BMP HP" },
+    { id: "multiplier", name: "MULTIPLIER", color: "#a3e635", desc: "+4S 2X + $350" },
+    { id: "jackpot", name: "JACKPOT", color: "#fbbf24", desc: "+$600 MEGA PAYOUT" },
+    { id: "freeze", name: "FREEZE", color: "#bae6fd", desc: "STEADIES DRIFT + $175" },
+    { id: "lightning", name: "BOLT", color: "#fde047", desc: "+$240 ARC BONUS" },
+    { id: "meteor", name: "METEOR", color: "#fb7185", desc: "+$280 IMPACT CASH" },
+    { id: "ascension", name: "ASCENSION", color: "#e879f9", desc: "+1 GEM + $320" }
+  ];
+
+  var SPECIAL_MAP = {};
+  for (var smIdx = 0; smIdx < SPECIAL_COINS.length; smIdx++) {
+    SPECIAL_MAP[SPECIAL_COINS[smIdx].id] = SPECIAL_COINS[smIdx];
+  }
+
+  function getSpecialDef(id) {
+    return SPECIAL_MAP[id] || SPECIAL_COINS[0];
+  }
+
+  var ACHIEVEMENTS = [
+    { id: "a1", title: "FIRST BOUNCE", desc: "BOUNCE COINS 10 TIMES", stat: "bounces", target: 10, rewardSpecial: "midas" },
+    { id: "a2", title: "BOUNCER PRO", desc: "BOUNCE COINS 50 TIMES", stat: "bounces", target: 50, rewardSpecial: "magnet" },
+    { id: "a3", title: "BOUNCER MASTER", desc: "BOUNCE COINS 150 TIMES", stat: "bounces", target: 150, rewardSpecial: "nova" },
+    { id: "a4", title: "FIRST MERGE", desc: "MERGE COINS 1 TIME", stat: "merges", target: 1, rewardSpecial: "gemstone" },
+    { id: "a5", title: "FUSION FAN", desc: "MERGE COINS 5 TIMES", stat: "merges", target: 5, rewardSpecial: "phantom" },
+    { id: "a6", title: "FUSION KING", desc: "MERGE COINS 15 TIMES", stat: "merges", target: 15, rewardSpecial: "chronos" },
+    { id: "a7", title: "COIN BUYER", desc: "BUY 5 COINS", stat: "coinBuys", target: 5, rewardSpecial: "double" },
+    { id: "a8", title: "COIN COLLECTOR", desc: "BUY 20 COINS", stat: "coinBuys", target: 20, rewardSpecial: "storm" },
+    { id: "a9", title: "COIN TYCOON", desc: "BUY 50 COINS", stat: "coinBuys", target: 50, rewardSpecial: "titan" },
+    { id: "a10", title: "PAD INSTALLER", desc: "BUY 1 SIDE PAD", stat: "padBuys", target: 1, rewardSpecial: "lucky" },
+    { id: "a11", title: "FULL RAILS", desc: "BUY 4 SIDE PADS", stat: "padBuys", target: 4, rewardSpecial: "repair" },
+    { id: "a12", title: "BUMPER TAPPER", desc: "HIT BUMPERS 10 TIMES", stat: "bumperHits", target: 10, rewardSpecial: "zerog" },
+    { id: "a13", title: "BUMPER SMASHER", desc: "HIT BUMPERS 40 TIMES", stat: "bumperHits", target: 40, rewardSpecial: "frenzy_burst" },
+    { id: "a14", title: "BUMPER LEGEND", desc: "HIT BUMPERS 100 TIMES", stat: "bumperHits", target: 100, rewardSpecial: "golden_rain" },
+    { id: "a15", title: "SPECIAL STARTER", desc: "USE 1 SPECIAL COIN", stat: "specialUsed", target: 1, rewardSpecial: "splitter" },
+    { id: "a16", title: "POWER USER", desc: "USE 5 SPECIAL COINS", stat: "specialUsed", target: 5, rewardSpecial: "gravity_well" },
+    { id: "a17", title: "SPEC MASTER", desc: "USE 15 SPECIAL COINS", stat: "specialUsed", target: 15, rewardSpecial: "overcharge" },
+    { id: "a18", title: "GOAL GETTER", desc: "REACH 1 CASH GOAL", stat: "gemGoalsCompleted", target: 1, rewardSpecial: "shield" },
+    { id: "a19", title: "GOAL CHASER", desc: "REACH 3 CASH GOALS", stat: "gemGoalsCompleted", target: 3, rewardSpecial: "multiplier" },
+    { id: "a20", title: "GOAL CHAMPION", desc: "REACH 7 CASH GOALS", stat: "gemGoalsCompleted", target: 7, rewardSpecial: "jackpot" },
+    { id: "a21", title: "TIER 3 CLUB", desc: "REACH COIN TIER 3", stat: "highestTier", target: 3, rewardSpecial: "freeze" },
+    { id: "a22", title: "TIER 6 CLUB", desc: "REACH COIN TIER 6", stat: "highestTier", target: 6, rewardSpecial: "lightning" },
+    { id: "a23", title: "TIER 10 CLUB", desc: "REACH COIN TIER 10", stat: "highestTier", target: 10, rewardSpecial: "meteor" },
+    { id: "a24", title: "TIER 15 CLUB", desc: "REACH COIN TIER 15", stat: "highestTier", target: 15, rewardSpecial: "ascension" }
+  ];
+
+  // -------------------------------------------------------------------------
+  // State & Progression Helpers
+  // -------------------------------------------------------------------------
+  var uidCounter = 1;
+  function nextUid() {
+    uidCounter += 1;
+    return "id_" + uidCounter + "_" + Math.floor(Math.random() * 100000);
+  }
+
+  function makeEmptySpecialInventory() {
+    var inv = {};
+    for (var i = 0; i < SPECIAL_COINS.length; i++) {
+      inv[SPECIAL_COINS[i].id] = 0;
+    }
+    return inv;
+  }
+
+  function makeInitialState() {
+    var inv = makeEmptySpecialInventory();
+    inv.midas = 1;
+    inv.magnet = 1;
+    return {
+      cash: 1800,
+      gems: 2,
+      muted: false,
+      mode: "bouncer",
+      specialModalOpen: false,
+      defCoinModalOpen: false,
+      defaultCoinTier: 1,
+      selectedSpecialId: "midas",
+      highestTier: 1,
+      discovered: { 1: true },
+      unlockedAllSnapshot: null,
+      coinBuys: 0,
+      padBuys: 0,
+      bumperBuys: 0,
+      bounces: 0,
+      bumperHits: 0,
+      merges: 0,
+      specialUsed: 0,
+      gemGoal: 3200,
+      gemGoalsCompleted: 0,
+      frenzyLeft: 0,
+      resetConfirm: false,
+      specialInventory: inv,
+      achievementsDone: {},
+      coins: []
+    };
+  }
+
+  var state = makeInitialState();
+
+  function loadState() {
+    var saved = readStorage();
+    var fresh = makeInitialState();
+    if (saved && typeof saved === "object") {
+      if (typeof saved.cash === "number" && isFinite(saved.cash)) fresh.cash = Math.max(0, saved.cash);
+      if (typeof saved.gems === "number" && isFinite(saved.gems)) fresh.gems = Math.max(0, Math.floor(saved.gems));
+      fresh.muted = Boolean(saved.muted);
+      if (saved.mode === "bouncer" || saved.mode === "coins" || saved.mode === "ach") {
+        fresh.mode = saved.mode;
+      }
+      if (typeof saved.defaultCoinTier === "number" && isFinite(saved.defaultCoinTier)) {
+        fresh.defaultCoinTier = Math.max(1, Math.min(80, Math.floor(saved.defaultCoinTier)));
+      }
+      if (typeof saved.selectedSpecialId === "string" && SPECIAL_MAP[saved.selectedSpecialId]) {
+        fresh.selectedSpecialId = saved.selectedSpecialId;
+      }
+      fresh.highestTier = Math.max(1, Math.min(80, Math.floor(saved.highestTier || 1)));
+      fresh.coinBuys = Math.max(0, Math.floor(saved.coinBuys || 0));
+      fresh.padBuys = Math.max(0, Math.min(4, Math.floor(saved.padBuys || 0)));
+      fresh.bumperBuys = Math.max(0, Math.floor(saved.bumperBuys || 0));
+      fresh.bounces = Math.max(0, Math.floor(saved.bounces || 0));
+      fresh.bumperHits = Math.max(0, Math.floor(saved.bumperHits || 0));
+      fresh.merges = Math.max(0, Math.floor(saved.merges || 0));
+      fresh.specialUsed = Math.max(0, Math.floor(saved.specialUsed || 0));
+      if (typeof saved.gemGoal === "number" && isFinite(saved.gemGoal) && saved.gemGoal >= 500) {
+        fresh.gemGoal = Math.round(saved.gemGoal);
+      }
+      fresh.gemGoalsCompleted = Math.max(0, Math.floor(saved.gemGoalsCompleted || 0));
+      fresh.frenzyLeft = Math.max(0, Number(saved.frenzyLeft || 0));
+
+      if (saved.discovered && typeof saved.discovered === "object") {
+        for (var t = 1; t <= 80; t++) {
+          if (saved.discovered[t]) fresh.discovered[t] = true;
+        }
+      }
+      fresh.discovered[1] = true;
+
+      if (saved.unlockedAllSnapshot && typeof saved.unlockedAllSnapshot === "object") {
+        fresh.unlockedAllSnapshot = saved.unlockedAllSnapshot;
+      }
+
+      if (saved.specialInventory && typeof saved.specialInventory === "object") {
+        for (var s = 0; s < SPECIAL_COINS.length; s++) {
+          var sid = SPECIAL_COINS[s].id;
+          if (typeof saved.specialInventory[sid] === "number" && isFinite(saved.specialInventory[sid])) {
+            fresh.specialInventory[sid] = Math.max(0, Math.floor(saved.specialInventory[sid]));
+          }
+        }
+      }
+
+      if (saved.achievementsDone && typeof saved.achievementsDone === "object") {
+        for (var a = 0; a < ACHIEVEMENTS.length; a++) {
+          var aid = ACHIEVEMENTS[a].id;
+          if (saved.achievementsDone[aid]) fresh.achievementsDone[aid] = true;
+        }
+      }
+
+      if (Array.isArray(saved.coins)) {
+        for (var i = 0; i < saved.coins.length; i++) {
+          var c = saved.coins[i];
+          if (c && typeof c.tier === "number") {
+            fresh.coins.push({
+              id: typeof c.id === "string" ? c.id : nextUid(),
+              tier: Math.max(1, Math.min(80, Math.floor(c.tier))),
+              specialId: typeof c.specialId === "string" ? c.specialId : null,
+              specialColor: typeof c.specialColor === "string" ? c.specialColor : null
+            });
+          }
+        }
+      }
+    }
+    state = fresh;
+  }
+
+  function saveState() {
+    writeStorage({
+      cash: state.cash,
+      gems: state.gems,
+      muted: state.muted,
+      mode: state.mode,
+      defaultCoinTier: state.defaultCoinTier,
+      selectedSpecialId: state.selectedSpecialId,
+      highestTier: state.highestTier,
+      discovered: state.discovered,
+      unlockedAllSnapshot: state.unlockedAllSnapshot,
+      coinBuys: state.coinBuys,
+      padBuys: state.padBuys,
+      bumperBuys: state.bumperBuys,
+      bounces: state.bounces,
+      bumperHits: state.bumperHits,
+      merges: state.merges,
+      specialUsed: state.specialUsed,
+      gemGoal: state.gemGoal,
+      gemGoalsCompleted: state.gemGoalsCompleted,
+      frenzyLeft: state.frenzyLeft,
+      specialInventory: state.specialInventory,
+      achievementsDone: state.achievementsDone,
+      coins: state.coins.map(function (c) {
+        return {
+          id: c.id,
+          tier: c.tier,
+          specialId: c.specialId || null,
+          specialColor: c.specialColor || null
+        };
+      })
+    });
+  }
+
+  // Coin purchase price ($350 * 1.14^coinBuys) — never changed by default coin selection
+  function getCoinBuyCost() {
+    return Math.round(350 * Math.pow(1.14, state.coinBuys));
+  }
+
+  function getSidePadBuyCost() {
+    return Math.round(1200 * Math.pow(1.9, state.padBuys));
+  }
+
+  function getBumperBuyCost() {
+    return Math.round(700 * Math.pow(1.35, state.bumperBuys));
+  }
+
+  function getGemReward() {
+    return 2 + Math.floor((state.gemGoalsCompleted || 0) / 2);
+  }
+
+  function getTotalSpecialCount() {
+    var total = 0;
+    for (var i = 0; i < SPECIAL_COINS.length; i++) {
+      total += Math.max(0, Math.floor(state.specialInventory[SPECIAL_COINS[i].id] || 0));
+    }
+    return total;
+  }
+
+  function grantRandomSpecialCoin() {
+    var pick = SPECIAL_COINS[Math.floor(Math.random() * SPECIAL_COINS.length)];
+    state.specialInventory[pick.id] = (state.specialInventory[pick.id] || 0) + 1;
+    state.selectedSpecialId = pick.id;
+    return pick;
+  }
+
+  function grantSpecialCoinById(id) {
+    var def = getSpecialDef(id);
+    state.specialInventory[def.id] = (state.specialInventory[def.id] || 0) + 1;
+    return def;
+  }
+
+  function checkAchievements() {
+    var unlockedAny = false;
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var ach = ACHIEVEMENTS[i];
+      if (state.achievementsDone[ach.id]) continue;
+      var val = Number(state[ach.stat] || 0);
+      if (val >= ach.target) {
+        state.achievementsDone[ach.id] = true;
+        var sp = grantSpecialCoinById(ach.rewardSpecial);
+        unlockedAny = true;
+        showToast("TROPHY: +1 ★ " + sp.name);
+      }
+    }
+    if (unlockedAny) {
+      renderAchievements();
+      renderSpecialModal();
+    }
+  }
+
+  function markTierUnlocked(tier) {
+    var t = Math.max(1, Math.min(80, Math.floor(tier)));
+    var wasNew = !state.discovered[t];
+    state.discovered[t] = true;
+    if (t > state.highestTier) {
+      state.highestTier = t;
+    }
+    if (state.unlockedAllSnapshot) {
+      state.unlockedAllSnapshot[t] = true;
+    }
+    checkAchievements();
+    return wasNew;
+  }
+
+  function grantCash(rawAmount) {
+    if (!rawAmount || rawAmount <= 0 || !isFinite(rawAmount)) return 0;
+    var mult = state.frenzyLeft > 0 ? 2 : 1;
+    var earned = Math.max(1, Math.round(rawAmount * mult));
+    state.cash += earned;
+
+    var goal = Math.max(500, Math.round(state.gemGoal || 3200));
+    var awardedGoal = false;
+    while (state.cash >= goal) {
+      var reward = getGemReward();
+      state.gems += reward;
+      state.gemGoalsCompleted += 1;
+      var sp = grantRandomSpecialCoin();
+      state.gemGoal = Math.round(goal * 1.45);
+      goal = state.gemGoal;
+      awardedGoal = true;
+      playSfx("gem");
+      showToast("GOAL! +" + reward + "💎 +1 ★ " + sp.name);
+    }
+
+    if (awardedGoal) {
+      checkAchievements();
+      saveState();
+    }
+    syncHud();
+    return earned;
+  }
+
+  var toastTimer = null;
+  function showToast(text) {
+    var el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.classList.remove("show");
+    }, 1700);
+  }
+
+  // -------------------------------------------------------------------------
+  // Circular Coin SVG Builder
+  // -------------------------------------------------------------------------
+  function createCoinSvg(tier, unlocked) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("width", "32");
+    svg.setAttribute("height", "32");
+    svg.setAttribute("viewBox", "0 0 44 44");
+
+    if (!unlocked) {
+      var silhouette = document.createElementNS(ns, "circle");
+      silhouette.setAttribute("cx", "22");
+      silhouette.setAttribute("cy", "22");
+      silhouette.setAttribute("r", "18");
+      silhouette.setAttribute("fill", "#171717");
+      silhouette.setAttribute("stroke", "#525252");
+      silhouette.setAttribute("stroke-width", "2");
+      silhouette.setAttribute("stroke-dasharray", "3 3");
+      svg.appendChild(silhouette);
+
+      var qText = document.createElementNS(ns, "text");
+      qText.setAttribute("x", "22");
+      qText.setAttribute("y", "27");
+      qText.setAttribute("text-anchor", "middle");
+      qText.setAttribute("fill", "#737373");
+      qText.setAttribute("font-size", "14");
+      qText.setAttribute("font-weight", "bold");
+      qText.textContent = "?";
+      svg.appendChild(qText);
+      return svg;
+    }
+
+    var def = getTierDef(tier);
+    var outer = document.createElementNS(ns, "circle");
+    outer.setAttribute("cx", "22");
+    outer.setAttribute("cy", "22");
+    outer.setAttribute("r", "19");
+    outer.setAttribute("fill", def.rim);
+    outer.setAttribute("stroke", def.hi);
+    outer.setAttribute("stroke-width", "1.5");
+    svg.appendChild(outer);
+
+    var inner = document.createElementNS(ns, "circle");
+    inner.setAttribute("cx", "22");
+    inner.setAttribute("cy", "22");
+    inner.setAttribute("r", "15");
+    inner.setAttribute("fill", def.fill);
+    svg.appendChild(inner);
+
+    var txt = document.createElementNS(ns, "text");
+    txt.setAttribute("x", "22");
+    txt.setAttribute("y", "26");
+    txt.setAttribute("text-anchor", "middle");
+    txt.setAttribute("fill", "#0a0a0a");
+    txt.setAttribute("font-size", def.glyph.length > 1 ? "9.5" : "12");
+    txt.setAttribute("font-weight", "bold");
+    txt.textContent = def.glyph;
+    svg.appendChild(txt);
+
+    return svg;
+  }
+
+  // -------------------------------------------------------------------------
+  // Arena State, Physics & Pixel Rendering
+  // -------------------------------------------------------------------------
+  var arena = {
+    canvas: null,
+    ctx: null,
+    w: 390,
+    h: 380,
+    hopperX: 195,
+    hopperRecoil: 0,
+    hopperLight: 0,
+    bodies: [],
+    sidePads: [],
+    bumpers: [],
+    popups: [],
+    activePointerId: null,
+    dragHopper: false,
+    dragBodyId: null,
+    dragBumperId: null,
+    dragSidePadId: null,
+    dragOffsetX: 0,
+    dragOffsetY: 0,
+    movedDuringDrag: false,
+    downPos: { x: 0, y: 0 }
+  };
+
+  function readCanvasDimensions() {
+    var w = 390;
+    var h = 380;
+    try {
+      if (arena.canvas && typeof arena.canvas.getBoundingClientRect === "function") {
+        var r = arena.canvas.getBoundingClientRect();
+        if (r.width >= 40) w = Math.floor(r.width);
+        if (r.height >= 40) h = Math.floor(r.height);
+      }
+    } catch (err) {}
+    return {
+      w: Math.max(300, w),
+      h: Math.max(210, h)
+    };
+  }
+
+  function clampHopperX(val) {
+    var margin = 48;
+    return Math.max(margin, Math.min(arena.w - margin, val));
+  }
+
+  function resizeArena() {
+    if (!arena.canvas) return;
+    var dims = readCanvasDimensions();
+    var prevW = arena.w || 390;
+    var prevH = arena.h || 380;
+    arena.w = dims.w;
+    arena.h = dims.h;
+    arena.canvas.width = arena.w;
+    arena.canvas.height = arena.h;
+    if (arena.ctx) {
+      arena.ctx.imageSmoothingEnabled = false;
+    }
+
+    arena.hopperX = clampHopperX((arena.hopperX / prevW) * arena.w);
+
+    var floorH = 22;
+    for (var i = 0; i < arena.sidePads.length; i++) {
+      var sp = arena.sidePads[i];
+      sp.x = sp.side === "left" ? 0 : arena.w - sp.w;
+      var minY = 56;
+      var maxY = Math.max(minY + 4, arena.h - floorH - sp.h - 4);
+      var scaledY = (sp.y / prevH) * arena.h;
+      sp.y = Math.max(minY, Math.min(maxY, scaledY));
+    }
+
+    for (var j = 0; j < arena.bodies.length; j++) {
+      var b = arena.bodies[j];
+      b.x = Math.max(b.r + 4, Math.min(arena.w - b.r - 4, (b.x / prevW) * arena.w));
+      b.y = Math.max(44 + b.r, Math.min(arena.h - floorH - b.r, (b.y / prevH) * arena.h));
+    }
+
+    for (var k = 0; k < arena.bumpers.length; k++) {
+      var bm = arena.bumpers[k];
+      bm.x = Math.max(bm.r + 18, Math.min(arena.w - bm.r - 18, (bm.x / prevW) * arena.w));
+      bm.y = Math.max(66 + bm.r, Math.min(arena.h - floorH - bm.r - 8, (bm.y / prevH) * arena.h));
+    }
+  }
+
+  function syncSidePads() {
+    arena.sidePads = [];
+    var count = Math.max(0, Math.min(4, state.padBuys));
+    var padW = 15;
+    var padH = 86;
+    var floorH = 22;
+    var minY = 56;
+    var maxY = Math.max(minY + 4, arena.h - floorH - padH - 4);
+
+    for (var i = 0; i < count; i++) {
+      var onLeft = i % 2 === 0;
+      var slot = Math.floor(i / 2);
+      var yPos = slot === 0
+        ? Math.max(minY, Math.min(maxY, arena.h * 0.24))
+        : Math.max(minY, Math.min(maxY, arena.h * 0.56));
+      arena.sidePads.push({
+        id: "pad_" + i,
+        side: onLeft ? "left" : "right",
+        x: onLeft ? 0 : arena.w - padW,
+        y: yPos,
+        w: padW,
+        h: padH
+      });
+    }
+  }
+
+  function addPhysicsCoin(id, tier, x, y, vx, vy, specialId, specialColor) {
+    var radius = 13 + Math.min(5, (tier - 1) * 0.22);
+    arena.bodies.push({
+      id: id,
+      tier: tier,
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      r: radius,
+      angle: 0,
+      spin: (Math.random() - 0.5) * 6.5,
+      bounceLock: 0,
+      specialId: specialId || null,
+      specialColor: specialColor || null
+    });
+  }
+
+  function getEffectiveDefaultCoinTier() {
+    var t = Math.max(1, Math.min(80, Math.floor(state.defaultCoinTier || 1)));
+    if (!state.discovered[t]) {
+      return 1;
+    }
+    return t;
+  }
+
+  function dispenseDefaultCoinFromHopper() {
+    var tier = getEffectiveDefaultCoinTier();
+    var id = nextUid();
+    state.coins.push({ id: id, tier: tier, specialId: null, specialColor: null });
+    markTierUnlocked(tier);
+
+    arena.hopperRecoil = 1;
+    arena.hopperLight = 1;
+    var startX = clampHopperX(arena.hopperX) + (Math.random() - 0.5) * 14;
+    var startY = 42;
+    addPhysicsCoin(id, tier, startX, startY, (Math.random() - 0.5) * 155, 70, null, null);
+    playSfx("dispense");
+  }
+
+  function activateSpecialCoin(specialId) {
+    var sp = getSpecialDef(specialId);
+    var count = state.specialInventory[sp.id] || 0;
+    if (count <= 0) {
+      showToast("NO " + sp.name + " LEFT");
+      return;
+    }
+
+    state.specialInventory[sp.id] = count - 1;
+    state.specialUsed += 1;
+    state.selectedSpecialId = sp.id;
+
+    var spawnX = clampHopperX(arena.hopperX) + (Math.random() - 0.5) * 14;
+    var spawnY = 42;
+    var id = nextUid();
+    state.coins.push({ id: id, tier: 1, specialId: sp.id, specialColor: sp.color });
+    addPhysicsCoin(id, 1, spawnX, spawnY, (Math.random() - 0.5) * 165, 85, sp.id, sp.color);
+
+    arena.hopperRecoil = 1;
+    arena.hopperLight = 1;
+    playSfx("gem");
+
+    if (sp.id === "midas") {
+      grantCash(250);
+    } else if (sp.id === "magnet") {
+      for (var i = 0; i < arena.bodies.length; i++) {
+        var b = arena.bodies[i];
+        b.vx += (arena.w * 0.5 - b.x) * 1.4;
+      }
+      grantCash(120);
+    } else if (sp.id === "nova") {
+      for (var j = 0; j < arena.bodies.length; j++) {
+        arena.bodies[j].vy = -290;
+      }
+      grantCash(180);
+    } else if (sp.id === "gemstone") {
+      state.gems += 1;
+      grantCash(100);
+    } else if (sp.id === "phantom") {
+      for (var k = 0; k < arena.bodies.length; k++) {
+        arena.bodies[k].vx *= 1.35;
+      }
+      grantCash(150);
+    } else if (sp.id === "chronos") {
+      state.frenzyLeft = Math.max(state.frenzyLeft, 6);
+    } else if (sp.id === "double") {
+      dispenseDefaultCoinFromHopper();
+    } else if (sp.id === "storm") {
+      grantCash(Math.max(90, arena.bodies.length * 45));
+    } else if (sp.id === "titan") {
+      grantCash(220);
+    } else if (sp.id === "lucky") {
+      grantCash(300);
+    } else if (sp.id === "repair") {
+      for (var m = 0; m < arena.bumpers.length; m++) {
+        arena.bumpers[m].hits = 7;
+        arena.bumpers[m].flash = 1;
+      }
+    } else if (sp.id === "zerog") {
+      for (var z = 0; z < arena.bodies.length; z++) {
+        arena.bodies[z].vy -= 110;
+      }
+      grantCash(140);
+    } else if (sp.id === "frenzy_burst") {
+      state.frenzyLeft = Math.max(state.frenzyLeft, 8);
+    } else if (sp.id === "golden_rain") {
+      grantCash(400);
+    } else if (sp.id === "splitter") {
+      dispenseDefaultCoinFromHopper();
+      dispenseDefaultCoinFromHopper();
+    } else if (sp.id === "gravity_well") {
+      for (var gw = 0; gw < arena.bodies.length; gw++) {
+        arena.bodies[gw].x = arena.w * 0.5 + (Math.random() - 0.5) * 40;
+      }
+      grantCash(160);
+    } else if (sp.id === "overcharge") {
+      grantCash(260);
+    } else if (sp.id === "shield") {
+      state.gems += 1;
+      for (var sh = 0; sh < arena.bumpers.length; sh++) {
+        arena.bumpers[sh].hits = Math.min(9, arena.bumpers[sh].hits + 2);
+      }
+    } else if (sp.id === "multiplier") {
+      state.frenzyLeft = Math.max(state.frenzyLeft, 4);
+      grantCash(350);
+    } else if (sp.id === "jackpot") {
+      grantCash(600);
+    } else if (sp.id === "freeze") {
+      for (var fr = 0; fr < arena.bodies.length; fr++) {
+        arena.bodies[fr].vx *= 0.65;
+      }
+      grantCash(175);
+    } else if (sp.id === "lightning") {
+      grantCash(240);
+    } else if (sp.id === "meteor") {
+      grantCash(280);
+    } else if (sp.id === "ascension") {
+      state.gems += 1;
+      grantCash(320);
+    }
+
+    arena.popups.push({
+      x: spawnX,
+      y: spawnY - 8,
+      text: "★ " + sp.name + "!",
+      color: sp.color,
+      life: 1.05
+    });
+
+    state.specialModalOpen = false;
+    var modalEl = document.getElementById("special-modal");
+    if (modalEl) modalEl.classList.remove("open");
+
+    checkAchievements();
+    saveState();
+    syncHud();
+    renderSpecialModal();
+    showToast("USED ★ " + sp.name);
+  }
+
+  function createSevenHitBumper() {
+    var r = 18;
+    var bx = 56 + Math.random() * Math.max(60, arena.w - 112);
+    var by = 112 + Math.random() * Math.max(70, arena.h - 210);
+    arena.bumpers.push({
+      id: nextUid(),
+      x: bx,
+      y: by,
+      r: r,
+      hits: 7,
+      flash: 0.5
+    });
+  }
+
+  // Paid merge ONLY when clicking the MERGE button
+  function mergeAnyMatchingPair() {
+    for (var i = 0; i < arena.bodies.length; i++) {
+      for (var j = i + 1; j < arena.bodies.length; j++) {
+        var bodyA = arena.bodies[i];
+        var bodyB = arena.bodies[j];
+        if (bodyA.tier === bodyB.tier && bodyA.tier < 80) {
+          var cost = getMergeCost(bodyA.tier);
+          if (state.cash < cost) {
+            showToast("NEED $" + cost.toLocaleString() + " TO MERGE!");
+            return;
+          }
+
+          state.cash -= cost;
+          state.merges += 1;
+
+          var nextTier = bodyA.tier + 1;
+          var nextDef = getTierDef(nextTier);
+          var midX = (bodyA.x + bodyB.x) * 0.5;
+          var midY = (bodyA.y + bodyB.y) * 0.5;
+
+          var removedIds = {};
+          removedIds[bodyA.id] = true;
+          removedIds[bodyB.id] = true;
+
+          arena.bodies = arena.bodies.filter(function (b) {
+            return !removedIds[b.id];
+          });
+          state.coins = state.coins.filter(function (c) {
+            return !removedIds[c.id];
+          });
+
+          var newId = nextUid();
+          state.coins.push({ id: newId, tier: nextTier, specialId: null, specialColor: null });
+          var isFirstTime = markTierUnlocked(nextTier);
+
+          addPhysicsCoin(newId, nextTier, midX, midY, (Math.random() - 0.5) * 140, -210, null, null);
+
+          arena.popups.push({
+            x: midX,
+            y: midY - 10,
+            text: "T" + nextTier + " -$" + cost.toLocaleString(),
+            color: "#c084fc",
+            life: 1.1
+          });
+
+          playSfx("merge");
+          checkAchievements();
+          saveState();
+          syncHud();
+          renderCoinsGrid();
+          showToast(isFirstTime ? ("NEW T" + nextTier + " " + nextDef.name + "!") : ("MERGED -> T" + nextTier));
+          return;
+        }
+      }
+    }
+    showToast("NO MATCHING PAIR TO MERGE");
+  }
+
+  function stepArena(dt) {
+    if (state.frenzyLeft > 0) {
+      state.frenzyLeft = Math.max(0, state.frenzyLeft - dt);
+    }
+    arena.hopperRecoil = Math.max(0, arena.hopperRecoil - dt * 4.5);
+    arena.hopperLight = Math.max(0, arena.hopperLight - dt * 3.0);
+
+    var floorH = 22;
+    var floorY = arena.h - floorH;
+    var gravity = 580;
+
+    for (var i = 0; i < arena.bodies.length; i++) {
+      var b = arena.bodies[i];
+      if (b.bounceLock > 0) b.bounceLock = Math.max(0, b.bounceLock - dt);
+      if (b.id === arena.dragBodyId) {
+        b.vx = 0;
+        b.vy = 0;
+        continue;
+      }
+
+      b.vy += gravity * dt;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.angle += b.spin * dt;
+
+      var baseVal = getTierBounceBase(b.tier);
+
+      if (b.x - b.r < 0) {
+        b.x = b.r;
+        b.vx = Math.abs(b.vx) * 0.8;
+      } else if (b.x + b.r > arena.w) {
+        b.x = arena.w - b.r;
+        b.vx = -Math.abs(b.vx) * 0.8;
+      }
+
+      if (b.y - b.r < 0) {
+        b.y = b.r;
+        b.vy = Math.abs(b.vy) * 0.75;
+      }
+
+      // Bottom floor pad with controlled bounce height
+      if (b.y + b.r >= floorY) {
+        b.y = floorY - b.r;
+        b.vy = -Math.max(315, Math.min(485, Math.abs(b.vy) * 0.82));
+        b.vx += (Math.random() - 0.5) * 90;
+        if (b.bounceLock <= 0) {
+          b.bounceLock = 0.09;
+          state.bounces += 1;
+          var gFloor = grantCash(baseVal);
+          playSfx("bounce");
+          arena.popups.push({
+            x: b.x,
+            y: floorY - b.r - 6,
+            text: "+$" + gFloor.toLocaleString(),
+            color: "#86efac",
+            life: 0.7
+          });
+        }
+      }
+
+      // Side pads
+      for (var s = 0; s < arena.sidePads.length; s++) {
+        var sp = arena.sidePads[s];
+        var cx = Math.max(sp.x, Math.min(b.x, sp.x + sp.w));
+        var cy = Math.max(sp.y, Math.min(b.y, sp.y + sp.h));
+        var dx = b.x - cx;
+        var dy = b.y - cy;
+        if (dx * dx + dy * dy < b.r * b.r) {
+          if (sp.side === "left") {
+            b.x = sp.x + sp.w + b.r;
+            b.vx = Math.max(205, Math.abs(b.vx) * 0.86);
+          } else {
+            b.x = sp.x - b.r;
+            b.vx = -Math.max(205, Math.abs(b.vx) * 0.86);
+          }
+          b.vy = Math.min(b.vy - 80, -175);
+          if (b.bounceLock <= 0) {
+            b.bounceLock = 0.09;
+            state.bounces += 1;
+            var gSide = grantCash(Math.max(11, Math.round(baseVal * 1.15)));
+            playSfx("bounce");
+            arena.popups.push({
+              x: b.x,
+              y: b.y - 8,
+              text: "+$" + gSide.toLocaleString(),
+              color: "#7dd3fc",
+              life: 0.7
+            });
+          }
+        }
+      }
+
+      // 7-hit breakable bumpers
+      for (var k = arena.bumpers.length - 1; k >= 0; k--) {
+        var bm = arena.bumpers[k];
+        bm.flash = Math.max(0, bm.flash - dt * 4);
+        var bdx = b.x - bm.x;
+        var bdy = b.y - bm.y;
+        var dist = Math.hypot(bdx, bdy) || 0.001;
+        var minDist = b.r + bm.r;
+        if (dist < minDist) {
+          var nx = bdx / dist;
+          var ny = bdy / dist;
+          b.x = bm.x + nx * (minDist + 1);
+          b.y = bm.y + ny * (minDist + 1);
+          var spd = Math.max(300, Math.min(450, Math.hypot(b.vx, b.vy) * 0.86));
+          b.vx = nx * spd;
+          b.vy = Math.min(ny * spd - 70, -170);
+
+          bm.hits -= 1;
+          bm.flash = 1;
+          state.bumperHits += 1;
+          var gBmp = grantCash(Math.max(12, Math.round(baseVal * 1.25)));
+          playSfx("bumper");
+          arena.popups.push({
+            x: bm.x,
+            y: bm.y - bm.r - 6,
+            text: "+$" + gBmp.toLocaleString(),
+            color: "#fca5a5",
+            life: 0.7
+          });
+
+          if (bm.hits <= 0) {
+            arena.bumpers.splice(k, 1);
+            arena.popups.push({
+              x: bm.x,
+              y: bm.y,
+              text: "POP!",
+              color: "#f87171",
+              life: 0.75
+            });
+          }
+        }
+      }
+    }
+
+    // Elastic coin-to-coin collision (NO automatic merging on collision)
+    for (var c1Idx = 0; c1Idx < arena.bodies.length; c1Idx++) {
+      for (var c2Idx = c1Idx + 1; c2Idx < arena.bodies.length; c2Idx++) {
+        var coinA = arena.bodies[c1Idx];
+        var coinB = arena.bodies[c2Idx];
+        if (!coinA || !coinB) continue;
+        if (coinA.id === arena.dragBodyId || coinB.id === arena.dragBodyId) continue;
+
+        var cdx = coinB.x - coinA.x;
+        var cdy = coinB.y - coinA.y;
+        var cdist = Math.hypot(cdx, cdy) || 0.001;
+        var cmin = coinA.r + coinB.r;
+        if (cdist < cmin) {
+          var cnx = cdx / cdist;
+          var cny = cdy / cdist;
+          var overlap = (cmin - cdist) * 0.5;
+          coinA.x -= cnx * overlap;
+          coinA.y -= cny * overlap;
+          coinB.x += cnx * overlap;
+          coinB.y += cny * overlap;
+
+          var rvx = coinB.vx - coinA.vx;
+          var rvy = coinB.vy - coinA.vy;
+          var velAlongNormal = rvx * cnx + rvy * cny;
+          if (velAlongNormal < 0) {
+            var impulse = -(1 + 0.85) * velAlongNormal * 0.5;
+            coinA.vx -= impulse * cnx;
+            coinA.vy -= impulse * cny;
+            coinB.vx += impulse * cnx;
+            coinB.vy += impulse * cny;
+          }
+        }
+      }
+    }
+
+    for (var p = arena.popups.length - 1; p >= 0; p--) {
+      arena.popups[p].y -= 30 * dt;
+      arena.popups[p].life -= dt;
+      if (arena.popups[p].life <= 0) {
+        arena.popups.splice(p, 1);
+      }
+    }
+  }
+
+  function drawCanvasCoin(ctx, b, highlighted) {
+    var def = getTierDef(b.tier);
+    var fillColor = b.specialColor || def.fill;
+    var rimColor = b.specialColor ? "#ffffff" : def.rim;
+    var hiColor = b.specialColor ? "#fef08a" : def.hi;
+    var glyph = b.specialId ? "★" : def.glyph;
+
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
+
+    if (highlighted) {
+      ctx.beginPath();
+      ctx.arc(0, 0, b.r + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = "#fde047";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = rimColor;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = hiColor;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, b.r * 0.78, 0, Math.PI * 2);
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+
+    ctx.fillStyle = "#0a0a0a";
+    ctx.font = "bold " + Math.max(9, Math.round(b.r * 0.62)) + "px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(glyph, 0, 1);
+
+    ctx.restore();
+  }
+
+  function renderArena() {
+    if (!arena.ctx) return;
+    var ctx = arena.ctx;
+    var w = arena.w;
+    var h = arena.h;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#080808";
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = "#171717";
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < w; gx += 24) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, h);
+      ctx.stroke();
+    }
+    for (var gy = 0; gy < h; gy += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(w, gy);
+      ctx.stroke();
+    }
+
+    if (state.frenzyLeft > 0) {
+      ctx.fillStyle = "rgba(250, 204, 21, 0.08)";
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Moveable Top Hopper
+    var hx = Math.round(clampHopperX(arena.hopperX));
+    var hy = Math.round(5 + arena.hopperRecoil * 5);
+    ctx.save();
+    ctx.translate(hx, hy);
+
+    ctx.fillStyle = arena.dragHopper ? "#262626" : "#171717";
+    ctx.fillRect(-40, 0, 80, 18);
+    ctx.fillRect(-20, 18, 40, 10);
+
+    ctx.strokeStyle = arena.dragHopper ? "#38bdf8" : "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-40, 0, 80, 18);
+    ctx.strokeRect(-20, 18, 40, 10);
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-42, 0, 84, 4);
+
+    ctx.fillStyle = arena.hopperLight > 0.1 ? "#fde047" : "#22c55e";
+    ctx.fillRect(-4, 7, 8, 8);
+    ctx.restore();
+
+    // Bottom 22px bounce pad
+    var floorH = 22;
+    ctx.fillStyle = "#171717";
+    ctx.fillRect(0, h - floorH, w, floorH);
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(0, h - floorH, w, 3);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, h - floorH + 3, w, 1);
+
+    // Side pads
+    for (var s = 0; s < arena.sidePads.length; s++) {
+      var sp = arena.sidePads[s];
+      var activePad = sp.id === arena.dragSidePadId;
+      ctx.fillStyle = activePad ? "#38bdf8" : "#1c1c1c";
+      ctx.fillRect(Math.round(sp.x), Math.round(sp.y), sp.w, sp.h);
+      ctx.strokeStyle = activePad ? "#fde047" : "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(Math.round(sp.x), Math.round(sp.y), sp.w, sp.h);
+    }
+
+    // 7-hit bumpers
+    for (var k = 0; k < arena.bumpers.length; k++) {
+      var bm = arena.bumpers[k];
+      ctx.save();
+      ctx.translate(Math.round(bm.x), Math.round(bm.y));
+      ctx.beginPath();
+      ctx.arc(0, 0, bm.r, 0, Math.PI * 2);
+      ctx.fillStyle = bm.flash > 0.15 ? "#f87171" : "#171717";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = bm.hits <= 2 ? "#ef4444" : "#ffffff";
+      ctx.stroke();
+
+      ctx.fillStyle = "#fde047";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(bm.hits), 0, 1);
+      ctx.restore();
+    }
+
+    // Coins
+    for (var i = 0; i < arena.bodies.length; i++) {
+      var b = arena.bodies[i];
+      drawCanvasCoin(ctx, b, b.id === arena.dragBodyId);
+    }
+
+    // Popups
+    for (var p = 0; p < arena.popups.length; p++) {
+      var pop = arena.popups[p];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, pop.life));
+      ctx.fillStyle = pop.color;
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(pop.text, Math.round(pop.x), Math.round(pop.y));
+      ctx.restore();
+    }
+  }
+
+  function toArenaPoint(evt) {
+    var rect = { left: 0, top: 0, width: arena.w, height: arena.h };
+    try {
+      if (arena.canvas && typeof arena.canvas.getBoundingClientRect === "function") {
+        rect = arena.canvas.getBoundingClientRect();
+      }
+    } catch (err) {}
+    var cx = typeof evt.clientX === "number" ? evt.clientX : 0;
+    var cy = typeof evt.clientY === "number" ? evt.clientY : 0;
+    var sx = arena.w / Math.max(1, rect.width || arena.w);
+    var sy = arena.h / Math.max(1, rect.height || arena.h);
+    return {
+      x: (cx - rect.left) * sx,
+      y: (cy - rect.top) * sy
+    };
+  }
+
+  function handleArenaPointerDown(evt) {
+    if (arena.activePointerId !== null && arena.activePointerId !== evt.pointerId) return;
+    arena.activePointerId = evt.pointerId;
+    try {
+      if (arena.canvas && typeof arena.canvas.setPointerCapture === "function") {
+        arena.canvas.setPointerCapture(evt.pointerId);
+      }
+    } catch (err) {}
+
+    var pt = toArenaPoint(evt);
+    arena.movedDuringDrag = false;
+    arena.downPos = { x: pt.x, y: pt.y };
+
+    for (var i = arena.bodies.length - 1; i >= 0; i--) {
+      var b = arena.bodies[i];
+      if (Math.hypot(pt.x - b.x, pt.y - b.y) <= b.r + 7) {
+        arena.dragBodyId = b.id;
+        arena.dragOffsetX = pt.x - b.x;
+        arena.dragOffsetY = pt.y - b.y;
+        return;
+      }
+    }
+
+    for (var k = arena.bumpers.length - 1; k >= 0; k--) {
+      var bm = arena.bumpers[k];
+      if (Math.hypot(pt.x - bm.x, pt.y - bm.y) <= bm.r + 7) {
+        arena.dragBumperId = bm.id;
+        arena.dragOffsetX = pt.x - bm.x;
+        arena.dragOffsetY = pt.y - bm.y;
+        return;
+      }
+    }
+
+    for (var s = arena.sidePads.length - 1; s >= 0; s--) {
+      var sp = arena.sidePads[s];
+      if (pt.x >= sp.x - 10 && pt.x <= sp.x + sp.w + 10 && pt.y >= sp.y - 6 && pt.y <= sp.y + sp.h + 6) {
+        arena.dragSidePadId = sp.id;
+        arena.dragOffsetY = pt.y - sp.y;
+        return;
+      }
+    }
+
+    if (Math.abs(pt.x - arena.hopperX) <= 52 && pt.y <= 42) {
+      arena.dragHopper = true;
+      arena.dragOffsetX = pt.x - arena.hopperX;
+    }
+  }
+
+  function handleArenaPointerMove(evt) {
+    if (arena.activePointerId !== null && evt.pointerId !== arena.activePointerId) return;
+    var pt = toArenaPoint(evt);
+    if (Math.hypot(pt.x - arena.downPos.x, pt.y - arena.downPos.y) > 5) {
+      arena.movedDuringDrag = true;
+    }
+
+    var floorH = 22;
+    if (arena.dragHopper) {
+      arena.hopperX = clampHopperX(pt.x - arena.dragOffsetX);
+    } else if (arena.dragBodyId) {
+      for (var i = 0; i < arena.bodies.length; i++) {
+        if (arena.bodies[i].id === arena.dragBodyId) {
+          var b = arena.bodies[i];
+          b.x = Math.max(b.r + 2, Math.min(arena.w - b.r - 2, pt.x - arena.dragOffsetX));
+          b.y = Math.max(b.r + 12, Math.min(arena.h - floorH - b.r, pt.y - arena.dragOffsetY));
+          break;
+        }
+      }
+    } else if (arena.dragBumperId) {
+      for (var k = 0; k < arena.bumpers.length; k++) {
+        if (arena.bumpers[k].id === arena.dragBumperId) {
+          var bm = arena.bumpers[k];
+          bm.x = Math.max(bm.r + 16, Math.min(arena.w - bm.r - 16, pt.x - arena.dragOffsetX));
+          bm.y = Math.max(bm.r + 58, Math.min(arena.h - floorH - bm.r - 4, pt.y - arena.dragOffsetY));
+          break;
+        }
+      }
+    } else if (arena.dragSidePadId) {
+      for (var s = 0; s < arena.sidePads.length; s++) {
+        var sp = arena.sidePads[s];
+        if (sp.id === arena.dragSidePadId) {
+          var minY = 56;
+          var maxY = Math.max(minY + 4, arena.h - floorH - sp.h - 4);
+          sp.y = Math.max(minY, Math.min(maxY, pt.y - arena.dragOffsetY));
+          sp.x = sp.side === "left" ? 0 : arena.w - sp.w;
+          break;
+        }
+      }
+    }
+  }
+
+  function handleArenaPointerUp(evt) {
+    if (arena.activePointerId !== null && evt.pointerId !== arena.activePointerId) return;
+    try {
+      if (arena.canvas && typeof arena.canvas.releasePointerCapture === "function" && arena.canvas.hasPointerCapture(evt.pointerId)) {
+        arena.canvas.releasePointerCapture(evt.pointerId);
+      }
+    } catch (err) {}
+    arena.activePointerId = null;
+
+    var pt = toArenaPoint(evt);
+
+    if (arena.dragHopper) {
+      var wasTap = !arena.movedDuringDrag;
+      arena.dragHopper = false;
+      if (wasTap) {
+        dispenseDefaultCoinFromHopper();
+        saveState();
+        syncHud();
+      }
+      return;
+    }
+
+    if (arena.dragBodyId) {
+      arena.dragBodyId = null;
+      return;
+    }
+
+    if (arena.dragBumperId) {
+      arena.dragBumperId = null;
+      return;
+    }
+
+    if (arena.dragSidePadId) {
+      arena.dragSidePadId = null;
+      return;
+    }
+
+    if (!arena.movedDuringDrag && Math.abs(pt.x - arena.hopperX) <= 52 && pt.y <= 42) {
+      dispenseDefaultCoinFromHopper();
+      saveState();
+      syncHud();
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Render Views & Modals
+  // -------------------------------------------------------------------------
+  function renderCoinsGrid() {
+    var grid = document.getElementById("coins-grid");
+    var summary = document.getElementById("discovered-summary");
+    var unlockBtn = document.getElementById("btn-unlock-all");
+    if (!grid) return;
+
+    grid.innerHTML = "";
+    var unlockedCount = 0;
+
+    for (var t = 1; t <= 80; t++) {
+      var isUnlocked = Boolean(state.discovered[t]);
+      if (isUnlocked) unlockedCount += 1;
+      var def = getTierDef(t);
+      var bounceVal = getTierBounceBase(t);
+
+      var card = document.createElement("div");
+      card.className = "coin-card " + (isUnlocked ? "unlocked" : "locked");
+
+      var tag = document.createElement("div");
+      tag.className = "coin-tier-tag";
+      tag.textContent = "T" + t;
+      card.appendChild(tag);
+
+      card.appendChild(createCoinSvg(t, isUnlocked));
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "coin-label";
+      nameEl.textContent = isUnlocked ? def.name : "LOCKED";
+      card.appendChild(nameEl);
+
+      var infoEl = document.createElement("div");
+      if (isUnlocked) {
+        infoEl.className = "coin-val";
+        infoEl.textContent = "$" + bounceVal.toLocaleString();
+      } else {
+        infoEl.className = "coin-hint";
+        infoEl.textContent = "T" + Math.max(1, t - 1);
+      }
+      card.appendChild(infoEl);
+
+      grid.appendChild(card);
+    }
+
+    if (summary) summary.textContent = "FOUND: " + unlockedCount + " / 80";
+    if (unlockBtn) unlockBtn.textContent = unlockedCount === 80 ? "RESTORE" : "UNLOCK ALL";
+  }
+
+  function toggleUnlockAllCoins() {
+    var unlockedCount = 0;
+    for (var t = 1; t <= 80; t++) {
+      if (state.discovered[t]) unlockedCount += 1;
+    }
+
+    if (unlockedCount === 80 && state.unlockedAllSnapshot) {
+      state.discovered = { 1: true };
+      for (var k = 1; k <= 80; k++) {
+        if (state.unlockedAllSnapshot[k]) state.discovered[k] = true;
+      }
+      state.unlockedAllSnapshot = null;
+      if (!state.discovered[state.defaultCoinTier]) {
+        state.defaultCoinTier = 1;
+      }
+      saveState();
+      renderCoinsGrid();
+      renderDefCoinModal();
+      syncHud();
+      showToast("RESTORED COINS");
+      return;
+    }
+
+    if (!state.unlockedAllSnapshot) {
+      state.unlockedAllSnapshot = {};
+      for (var s = 1; s <= 80; s++) {
+        if (state.discovered[s]) state.unlockedAllSnapshot[s] = true;
+      }
+    }
+    for (var u = 1; u <= 80; u++) {
+      state.discovered[u] = true;
+    }
+    saveState();
+    renderCoinsGrid();
+    renderDefCoinModal();
+    syncHud();
+    showToast("ALL 80 COINS SHOWN");
+  }
+
+  function renderAchievements() {
+    var list = document.getElementById("ach-list");
+    var summary = document.getElementById("ach-summary");
+    if (!list) return;
+
+    list.innerHTML = "";
+    var doneCount = 0;
+
+    for (var i = 0; i < ACHIEVEMENTS.length; i++) {
+      var ach = ACHIEVEMENTS[i];
+      var isDone = Boolean(state.achievementsDone[ach.id]);
+      if (isDone) doneCount += 1;
+
+      var cur = Math.min(ach.target, Number(state[ach.stat] || 0));
+      var pct = Math.max(0, Math.min(100, (cur / Math.max(1, ach.target)) * 100));
+      var sp = getSpecialDef(ach.rewardSpecial);
+
+      var card = document.createElement("div");
+      card.className = "ach-card " + (isDone ? "done" : "");
+
+      var top = document.createElement("div");
+      top.className = "ach-top";
+
+      var title = document.createElement("span");
+      title.className = "ach-title";
+      title.textContent = ach.title;
+
+      var badge = document.createElement("span");
+      badge.className = "ach-badge";
+      badge.style.borderColor = sp.color;
+      badge.style.color = sp.color;
+      badge.textContent = isDone ? "DONE" : ("★ " + sp.name);
+
+      top.appendChild(title);
+      top.appendChild(badge);
+      card.appendChild(top);
+
+      var desc = document.createElement("div");
+      desc.className = "ach-desc";
+      desc.textContent = ach.desc + " (" + cur + "/" + ach.target + ")";
+      card.appendChild(desc);
+
+      var progBg = document.createElement("div");
+      progBg.className = "ach-prog-bg";
+      var progFill = document.createElement("div");
+      progFill.className = "ach-prog-fill";
+      progFill.style.width = pct.toFixed(1) + "%";
+      progBg.appendChild(progFill);
+      card.appendChild(progBg);
+
+      list.appendChild(card);
+    }
+
+    if (summary) {
+      summary.textContent = "TROPHY: " + doneCount + " / 24";
+    }
+  }
+
+  function renderSpecialModal() {
+    var list = document.getElementById("special-list");
+    if (!list) return;
+    list.innerHTML = "";
+
+    for (var i = 0; i < SPECIAL_COINS.length; i++) {
+      var sp = SPECIAL_COINS[i];
+      var qty = Math.max(0, Math.floor(state.specialInventory[sp.id] || 0));
+
+      var card = document.createElement("div");
+      card.className = "sp-card " + (qty > 0 ? "owned" : "");
+      card.style.borderColor = qty > 0 ? sp.color : "#404040";
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "sp-name";
+      nameEl.style.color = sp.color;
+      nameEl.textContent = "★ " + sp.name;
+
+      var cntEl = document.createElement("div");
+      cntEl.className = "sp-count";
+      cntEl.textContent = "OWNED: " + qty;
+
+      var descEl = document.createElement("div");
+      descEl.className = "sp-desc";
+      descEl.textContent = sp.desc;
+
+      var useBtn = document.createElement("button");
+      useBtn.type = "button";
+      useBtn.className = "sp-use-btn";
+      useBtn.style.borderColor = sp.color;
+      useBtn.style.color = sp.color;
+      useBtn.disabled = qty <= 0;
+      useBtn.textContent = qty > 0 ? "DROP COIN" : "LOCKED";
+      useBtn.setAttribute("data-action", "use-special");
+      useBtn.setAttribute("data-special-id", sp.id);
+      useBtn.addEventListener("click", function (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        var sid = this.getAttribute("data-special-id");
+        activateSpecialCoin(sid);
+      });
+
+      card.appendChild(nameEl);
+      card.appendChild(cntEl);
+      card.appendChild(descEl);
+      card.appendChild(useBtn);
+      list.appendChild(card);
+    }
+  }
+
+  function renderDefCoinModal() {
+    var list = document.getElementById("defcoin-list");
+    if (!list) return;
+    list.innerHTML = "";
+
+    var activeTier = getEffectiveDefaultCoinTier();
+
+    for (var t = 1; t <= 80; t++) {
+      if (!state.discovered[t]) continue;
+      var def = getTierDef(t);
+      var isSelected = t === activeTier;
+
+      var card = document.createElement("div");
+      card.className = "def-card " + (isSelected ? "selected" : "");
+
+      var tierTag = document.createElement("div");
+      tierTag.className = "def-tier";
+      tierTag.textContent = "T" + t;
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "def-name";
+      nameEl.textContent = def.name;
+
+      var pickBtn = document.createElement("button");
+      pickBtn.type = "button";
+      pickBtn.className = "def-pick-btn";
+      pickBtn.setAttribute("data-action", "pick-defcoin");
+      pickBtn.setAttribute("data-coin-tier", String(t));
+      pickBtn.textContent = isSelected ? "ACTIVE" : "SET T" + t;
+      pickBtn.addEventListener("click", function (evt) {
+        evt.preventDefault();
+        evt.stopPropagation();
+        var chosenTier = parseInt(this.getAttribute("data-coin-tier"), 10);
+        if (!isNaN(chosenTier) && state.discovered[chosenTier]) {
+          state.defaultCoinTier = chosenTier;
+          state.defCoinModalOpen = false;
+          var defMod = document.getElementById("defcoin-modal");
+          if (defMod) defMod.classList.remove("open");
+          saveState();
+          syncHud();
+          renderDefCoinModal();
+          showToast("DEFAULT: T" + chosenTier + " " + getTierDef(chosenTier).name);
+        }
+      });
+
+      card.appendChild(tierTag);
+      card.appendChild(createCoinSvg(t, true));
+      card.appendChild(nameEl);
+      card.appendChild(pickBtn);
+      list.appendChild(card);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Mode Switching, HUD Sync & Action Router
+  // -------------------------------------------------------------------------
+  function switchMode(mode) {
+    if (mode !== "bouncer" && mode !== "coins" && mode !== "ach") {
+      mode = "bouncer";
+    }
+    state.mode = mode;
+
+    var tabB = document.getElementById("tab-bouncer");
+    var tabC = document.getElementById("tab-coins");
+    var tabA = document.getElementById("tab-ach");
+    var viewB = document.getElementById("view-bouncer");
+    var viewC = document.getElementById("view-coins");
+    var viewA = document.getElementById("view-ach");
+
+    if (tabB) tabB.classList.toggle("active", mode === "bouncer");
+    if (tabC) tabC.classList.toggle("active", mode === "coins");
+    if (tabA) tabA.classList.toggle("active", mode === "ach");
+
+    if (viewB) viewB.classList.toggle("active", mode === "bouncer");
+    if (viewC) viewC.classList.toggle("active", mode === "coins");
+    if (viewA) viewA.classList.toggle("active", mode === "ach");
+
+    if (mode === "bouncer") {
+      resizeArena();
+    } else if (mode === "coins") {
+      renderCoinsGrid();
+    } else if (mode === "ach") {
+      renderAchievements();
+    }
+    saveState();
+  }
+
+  function findNextMergeCost() {
+    for (var i = 0; i < arena.bodies.length; i++) {
+      for (var j = i + 1; j < arena.bodies.length; j++) {
+        if (arena.bodies[i].tier === arena.bodies[j].tier && arena.bodies[i].tier < 80) {
+          return getMergeCost(arena.bodies[i].tier);
+        }
+      }
+    }
+    return getMergeCost(1);
+  }
+
+  function syncHud() {
+    var cashEl = document.getElementById("hud-cash");
+    var gemsEl = document.getElementById("hud-gems");
+    var highestEl = document.getElementById("hud-highest");
+    var soundEl = document.getElementById("btn-sound");
+    var resetEl = document.getElementById("btn-reset");
+
+    if (cashEl) cashEl.textContent = "$" + Math.floor(state.cash).toLocaleString();
+    if (gemsEl) gemsEl.textContent = "💎 " + state.gems;
+    if (highestEl) highestEl.textContent = "MAX T" + state.highestTier;
+    if (soundEl) soundEl.textContent = state.muted ? "🔇" : "🔊";
+    if (resetEl) {
+      resetEl.textContent = state.resetConfirm ? "SURE?" : "↺ RST";
+      resetEl.classList.toggle("confirm", Boolean(state.resetConfirm));
+    }
+
+    var goal = Math.max(500, Math.round(state.gemGoal || 3200));
+    var pct = Math.max(0, Math.min(100, (state.cash / Math.max(1, goal)) * 100));
+    var goalLabel = document.getElementById("goal-label");
+    var goalFill = document.getElementById("goal-bar-fill");
+    if (goalLabel) {
+      goalLabel.textContent = "GOAL: $" + Math.floor(state.cash).toLocaleString() + " / $" + goal.toLocaleString();
+    }
+    if (goalFill) {
+      goalFill.style.width = pct.toFixed(1) + "%";
+    }
+
+    var padsText = document.getElementById("pads-status-text");
+    if (padsText) {
+      padsText.textContent = "PADS: " + arena.sidePads.length + "/4";
+    }
+
+    var frenzyBtn = document.getElementById("btn-frenzy");
+    if (frenzyBtn) {
+      frenzyBtn.textContent = state.frenzyLeft > 0
+        ? "2X " + Math.ceil(state.frenzyLeft) + "S"
+        : "2X 15S";
+      frenzyBtn.classList.toggle("active", state.frenzyLeft > 0);
+    }
+
+    var mergeBtn = document.getElementById("btn-merge-pair");
+    if (mergeBtn) {
+      mergeBtn.textContent = "MERGE $" + findNextMergeCost().toLocaleString();
+    }
+
+    var specBtn = document.getElementById("btn-open-special");
+    if (specBtn) {
+      specBtn.textContent = "★ SP (" + getTotalSpecialCount() + ")";
+    }
+
+    var effTier = getEffectiveDefaultCoinTier();
+    var defCoinBtn = document.getElementById("btn-open-defcoin");
+    if (defCoinBtn) {
+      defCoinBtn.textContent = "DEF: T" + effTier;
+    }
+
+    var buyCoinLabel = document.getElementById("label-buy-coin");
+    if (buyCoinLabel) {
+      buyCoinLabel.textContent = "+ T" + effTier + " COIN";
+    }
+
+    var costCoin = document.getElementById("cost-coin");
+    var costPad = document.getElementById("cost-pad");
+    var costBumper = document.getElementById("cost-bumper");
+    if (costCoin) costCoin.textContent = "$" + getCoinBuyCost().toLocaleString();
+    if (costPad) {
+      costPad.textContent = arena.sidePads.length >= 4 ? "MAX 4/4" : "$" + getSidePadBuyCost().toLocaleString();
+    }
+    if (costBumper) costBumper.textContent = "$" + getBumperBuyCost().toLocaleString();
+  }
+
+  function triggerAction(action, triggerEl) {
+    if (!action) return;
+
+    if (action !== "reset") {
+      state.resetConfirm = false;
+    }
+
+    if (action === "tab-bouncer") {
+      switchMode("bouncer");
+    } else if (action === "tab-coins") {
+      switchMode("coins");
+    } else if (action === "tab-ach") {
+      switchMode("ach");
+    } else if (action === "open-special") {
+      state.specialModalOpen = true;
+      renderSpecialModal();
+      var openMod = document.getElementById("special-modal");
+      if (openMod) openMod.classList.add("open");
+    } else if (action === "close-special") {
+      state.specialModalOpen = false;
+      var closeMod = document.getElementById("special-modal");
+      if (closeMod) closeMod.classList.remove("open");
+    } else if (action === "open-defcoin") {
+      state.defCoinModalOpen = true;
+      renderDefCoinModal();
+      var openDefMod = document.getElementById("defcoin-modal");
+      if (openDefMod) openDefMod.classList.add("open");
+    } else if (action === "close-defcoin") {
+      state.defCoinModalOpen = false;
+      var closeDefMod = document.getElementById("defcoin-modal");
+      if (closeDefMod) closeDefMod.classList.remove("open");
+    } else if (action === "pick-defcoin") {
+      var pTier = triggerEl ? parseInt(triggerEl.getAttribute("data-coin-tier"), 10) : 1;
+      if (!isNaN(pTier) && state.discovered[pTier]) {
+        state.defaultCoinTier = pTier;
+        state.defCoinModalOpen = false;
+        var defModalEl = document.getElementById("defcoin-modal");
+        if (defModalEl) defModalEl.classList.remove("open");
+        saveState();
+        syncHud();
+        renderDefCoinModal();
+        showToast("DEFAULT: T" + pTier + " " + getTierDef(pTier).name);
+      }
+    } else if (action === "use-special") {
+      var spId = triggerEl ? triggerEl.getAttribute("data-special-id") : state.selectedSpecialId;
+      activateSpecialCoin(spId);
+    } else if (action === "reset") {
+      if (!state.resetConfirm) {
+        state.resetConfirm = true;
+        syncHud();
+        showToast("TAP RST AGAIN TO WIPE");
+        return;
+      }
+      wipeStorage();
+      state = makeInitialState();
+      arena.bodies = [];
+      arena.bumpers = [];
+      arena.popups = [];
+      arena.hopperX = clampHopperX(arena.w * 0.5);
+      arena.dragBodyId = null;
+      arena.dragBumperId = null;
+      arena.dragSidePadId = null;
+      arena.dragHopper = false;
+      syncSidePads();
+      dispenseDefaultCoinFromHopper();
+      saveState();
+      renderCoinsGrid();
+      renderAchievements();
+      renderSpecialModal();
+      renderDefCoinModal();
+      syncHud();
+      showToast("GAME RESET");
+    } else if (action === "sound") {
+      state.muted = !state.muted;
+      saveState();
+      syncHud();
+      showToast(state.muted ? "SOUND OFF" : "SOUND ON");
+    } else if (action === "frenzy") {
+      if (state.frenzyLeft > 0) {
+        showToast("2X ALREADY ACTIVE");
+        return;
+      }
+      if (state.gems < 2) {
+        showToast("NEED 2 GEMS");
+        return;
+      }
+      state.gems -= 2;
+      state.frenzyLeft = 15;
+      playSfx("gem");
+      saveState();
+      syncHud();
+      showToast("2X FRENZY 15S!");
+    } else if (action === "merge-pair") {
+      mergeAnyMatchingPair();
+    } else if (action === "toggle-unlock-all") {
+      toggleUnlockAllCoins();
+    } else if (action === "buy-coin") {
+      var cCost = getCoinBuyCost();
+      if (state.cash < cCost) {
+        showToast("NEED $" + cCost.toLocaleString());
+        return;
+      }
+      state.cash -= cCost;
+      state.coinBuys += 1;
+      dispenseDefaultCoinFromHopper();
+      checkAchievements();
+      saveState();
+      syncHud();
+      renderCoinsGrid();
+      renderAchievements();
+    } else if (action === "buy-pad") {
+      if (arena.sidePads.length >= 4) {
+        showToast("MAX 4 SIDE PADS");
+        return;
+      }
+      var pCost = getSidePadBuyCost();
+      if (state.cash < pCost) {
+        showToast("NEED $" + pCost.toLocaleString());
+        return;
+      }
+      state.cash -= pCost;
+      state.padBuys += 1;
+      syncSidePads();
+      playSfx("bounce");
+      checkAchievements();
+      saveState();
+      syncHud();
+      renderAchievements();
+      showToast("SIDE PAD " + arena.sidePads.length + "/4");
+    } else if (action === "buy-bumper") {
+      var bCost = getBumperBuyCost();
+      if (state.cash < bCost) {
+        showToast("NEED $" + bCost.toLocaleString());
+        return;
+      }
+      state.cash -= bCost;
+      state.bumperBuys += 1;
+      createSevenHitBumper();
+      playSfx("bumper");
+      saveState();
+      syncHud();
+      showToast("7-HIT BUMPER ADDED");
+    }
+  }
+
+  function bindAllActionElements() {
+    var actionNodes = document.querySelectorAll("[data-action]");
+    for (var i = 0; i < actionNodes.length; i++) {
+      (function (el) {
+        if (el.__boundActionClick) return;
+        el.__boundActionClick = true;
+        el.addEventListener("click", function (evt) {
+          evt.preventDefault();
+          evt.stopPropagation();
+          triggerAction(el.getAttribute("data-action"), el);
+        });
+      })(actionNodes[i]);
+    }
+  }
+
+  var lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    var dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    try {
+      if (state.mode === "bouncer") {
+        stepArena(dt);
+        renderArena();
+        syncHud();
+      }
+    } catch (err) {}
+
+    window.requestAnimationFrame(loop);
+  }
+
+  function boot() {
+    try {
+      loadState();
+
+      arena.canvas = document.getElementById("arena-canvas");
+      arena.ctx = arena.canvas ? arena.canvas.getContext("2d") : null;
+
+      resizeArena();
+      arena.hopperX = clampHopperX(arena.w * 0.5);
+      syncSidePads();
+
+      if (state.coins.length > 0) {
+        var floorH = 22;
+        for (var cIdx = 0; cIdx < state.coins.length; cIdx++) {
+          var sc = state.coins[cIdx];
+          var sx = 40 + ((cIdx * 57) % Math.max(60, arena.w - 80));
+          var sy = Math.min(arena.h - floorH - 28, 70 + ((cIdx * 39) % 120));
+          addPhysicsCoin(
+            sc.id,
+            sc.tier,
+            sx,
+            sy,
+            (Math.random() - 0.5) * 140,
+            -120,
+            sc.specialId || null,
+            sc.specialColor || null
+          );
+        }
+      } else {
+        dispenseDefaultCoinFromHopper();
+      }
+
+      var shell = document.getElementById("game-shell");
+      if (shell) {
+        shell.addEventListener("click", function (evt) {
+          var btn = evt.target && evt.target.closest ? evt.target.closest("[data-action]") : null;
+          if (!btn) return;
+          triggerAction(btn.getAttribute("data-action"), btn);
+        });
+      }
+
+      bindAllActionElements();
+
+      if (arena.canvas) {
+        arena.canvas.addEventListener("pointerdown", handleArenaPointerDown);
+        arena.canvas.addEventListener("pointermove", handleArenaPointerMove);
+        arena.canvas.addEventListener("pointerup", handleArenaPointerUp);
+        arena.canvas.addEventListener("pointercancel", handleArenaPointerUp);
+      }
+
+      window.addEventListener("resize", function () {
+        resizeArena();
+      });
+
+      switchMode(state.mode);
+      renderCoinsGrid();
+      renderAchievements();
+      renderSpecialModal();
+      renderDefCoinModal();
+      syncHud();
+
+      lastTs = performance.now();
+      window.requestAnimationFrame(loop);
+    } catch (err) {
+      window.requestAnimationFrame(loop);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>
